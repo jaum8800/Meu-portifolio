@@ -1,0 +1,941 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cidade da TI | João Vitor Sousa</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: #0b0809; overflow: hidden; }
+  body { color: #fbf1f1; font: 700 14px/1.4 ui-monospace, Consolas, 'Courier New', monospace; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  :focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+
+  #jogo { position: relative; width: 100%; height: 550px; max-height: 100vh; overflow: hidden; user-select: none; -webkit-user-select: none; }
+  #jogo:focus-visible { outline: 2px solid #ff3b46; outline-offset: -2px; }
+  canvas { display: block; width: 100%; height: 100%; touch-action: pan-y; }
+
+  #hud { position: absolute; inset: 0 0 auto; padding: 10px 12px; display: grid; grid-template-columns: auto 1fr auto; gap: 6px 14px; align-items: center; background: #0b0809e0; }
+  #xp { white-space: nowrap; }
+  #xp b { color: #ff5a63; }
+  #mapa { position: relative; height: 18px; border: 2px solid #5b2a30; background: #1a0f11; }
+  #mapa i { position: absolute; top: 3px; width: 4px; height: 8px; margin-left: -2px; background: #5d454a; }
+  #mapa i.livre { background: #3df0d8; }
+  #mapa i.agora { background: #ff3b46; }
+  #mapa span { position: absolute; top: -5px; width: 8px; height: 24px; margin-left: -4px; background: #fff; }
+  #mundos { display: flex; gap: 4px; }
+  #mundos button { width: 34px; height: 34px; border: 2px solid #5b2a30; background: #1a0f11; }
+  #mundos button:hover { background: #3a171c; }
+  #mundos button[aria-current='true'] { background: #ff3b46; border-color: #ff3b46; color: #140607; }
+
+  #toque { position: absolute; inset: auto 12px 12px; display: none; justify-content: space-between; pointer-events: none; }
+  #toque div { display: flex; gap: 8px; }
+  #toque button { pointer-events: auto; min-width: 58px; height: 58px; padding: 0 10px; border: 2px solid #ff5a63; background: #1a0f11e6; font-size: 13px; touch-action: none; }
+  #toque button:active { background: #ff3b46; color: #140607; }
+  #toque svg { display: block; width: 26px; margin: auto; fill: currentColor; }
+  @media (hover: none), (pointer: coarse) { #toque { display: flex; } }
+
+  #inicio, #ficha { position: absolute; inset: 0; display: grid; place-items: center; padding: 16px; background: #0b0809b8; }
+  #inicio[hidden], #ficha[hidden] { display: none; }
+  .caixa { width: min(520px, 100%); max-height: 100%; overflow: auto; padding: 24px; background: #170d0f; border: 4px solid #fbf1f1; box-shadow: 0 0 0 4px #170d0f, 0 0 0 8px #ff3b46; }
+  .caixa h2 { font-size: 24px; line-height: 1.2; text-wrap: balance; }
+  .caixa p { margin-top: 12px; font-weight: 400; font-size: 15px; }
+  .caixa ul { margin: 14px 0 0; list-style: none; display: grid; gap: 4px; font-weight: 400; }
+  .caixa li::before { content: ''; display: inline-block; width: 11px; height: 11px; margin-right: 9px; background: var(--c); }
+  .forte { min-height: 46px; margin-top: 20px; padding: 0 22px; border: none; background: #ff3b46; color: #140607; }
+  .forte:hover { background: #ff6a72; }
+
+  #ficha .topo { display: flex; justify-content: space-between; gap: 12px; color: #d5bfc2; }
+  #ficha h2 { margin-top: 8px; }
+  #nivel { height: 16px; margin-top: 14px; border: 2px solid #fbf1f1; }
+  #nivel div { height: 100%; background: #ff3b46; }
+  #estado { display: inline-block; margin-top: 14px; padding: 4px 10px; color: #120809; background: var(--c); }
+  .acoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+  .acoes button { min-height: 44px; margin: 0; padding: 0 16px; }
+  .fraco { border: 2px solid #8d5a61; background: none; }
+  .fraco:hover:not(:disabled) { background: #3a171c; }
+  .fraco:disabled { opacity: .45; cursor: default; }
+
+  @media (max-width: 640px) {
+    #hud { grid-template-columns: 1fr auto; padding: 8px; }
+    #mapa { grid-column: 1 / -1; grid-row: 2; }
+    #xp { white-space: normal; font-size: 12px; line-height: 1.25; }
+    #mundos { gap: 3px; }
+    #mundos button { width: 32px; }
+    .caixa { padding: 18px; }
+    .caixa h2 { font-size: 20px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="jogo" tabindex="0" role="application" aria-label="Cidade da TI. Ande com as setas, use espaço para ver um prédio e E para entrar no carro.">
+  <canvas></canvas>
+
+  <div id="hud">
+    <div id="xp"></div>
+    <div id="mapa" aria-hidden="true"><span></span></div>
+    <div id="mundos" role="group" aria-label="Ir para o mundo"></div>
+  </div>
+
+  <div id="toque">
+    <div>
+      <button type="button" data-tecla="esquerda" aria-label="Esquerda"><svg viewBox="0 0 24 24"><path d="M16 4v16L5 12z"/></svg></button>
+      <button type="button" data-tecla="direita" aria-label="Direita"><svg viewBox="0 0 24 24"><path d="M8 4v16l11-8z"/></svg></button>
+    </div>
+    <div>
+      <button type="button" id="botao-carro">Carro</button>
+      <button type="button" id="botao-ver">Ver</button>
+    </div>
+  </div>
+
+  <div id="inicio">
+    <div class="caixa">
+      <h2>Cidade da TI</h2>
+      <p>Cada prédio é um cargo, do nível 1 ao 100. Ande pela rua e veja onde estou e até onde quero chegar.</p>
+      <ul>
+        <li style="--c:#ff3b46">Meu objetivo agora</li>
+        <li style="--c:#3df0d8">Já tenho base de estudo ou vivência</li>
+        <li style="--c:#5d454a">Próximas fases</li>
+      </ul>
+      <p id="ajuda">Setas ou A e D para andar. E para o carro. Espaço para entrar.</p>
+      <button type="button" class="forte" id="jogar">Jogar</button>
+    </div>
+  </div>
+
+  <div id="ficha" role="dialog" aria-modal="true" aria-labelledby="cargo" hidden>
+    <div class="caixa">
+      <div class="topo"><span id="mundo"></span><span id="lvl"></span></div>
+      <h2 id="cargo"></h2>
+      <div id="nivel" aria-hidden="true"><div></div></div>
+      <span id="estado"></span>
+      <p id="descricao"></p>
+      <div class="acoes">
+        <button type="button" class="forte" id="fechar">Voltar para a rua</button>
+        <button type="button" class="fraco" id="anterior">Anterior</button>
+        <button type="button" class="fraco" id="proximo">Próximo</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+
+/* ---------- dados ---------- */
+
+const MUNDOS = [
+  'A Base Operacional', 'Construção e Conexão', 'Domínio Técnico e Segurança',
+  'Nuvem, Automação e Dados', 'Arquitetura e Inteligência', 'Liderança e Estratégia'
+];
+
+const ESTADOS = {
+  agora: { texto: 'Em progresso', cor: '#ff5a63' },
+  livre: { texto: 'Desbloqueado', cor: '#3df0d8' },
+  preso: { texto: 'Bloqueado', cor: '#b79da1' }
+};
+
+// [mundo, nível, cargo, estado, observação, descrição]
+const CARGOS = [
+  [1, 1, 'Suporte Técnico / Help Desk N1', 'agora', 'checkpoint atual', 'Primeiro contato com o usuário, resolução de chamados, senhas, e-mail e problemas básicos.'],
+  [1, 4, 'Service Desk / Field Service N2', 'agora', '', 'Manutenção física de hardware, formatação, redes locais e atendimento presencial.'],
+  [1, 7, 'Analista de QA / UI Designer', 'livre', 'base da faculdade', 'Testes de software para encontrar bugs e garantia da qualidade visual das interfaces.'],
+  [1, 10, 'Suporte Especializado N3', 'preso', '', 'Resolução de falhas críticas em servidores e sistemas internos complexos.'],
+  [2, 12, 'Desenvolvedor Front-end / UX', 'livre', 'base de Engenharia de Software', 'Criação das telas, interfaces interativas e experiência do usuário (HTML, CSS, JS, React).'],
+  [2, 15, 'Analista de Redes / SysAdmin', 'preso', '', 'Configuração de servidores Linux e Windows, roteadores, VPNs, firewalls e Active Directory.'],
+  [2, 18, 'DBA / Analista de BI', 'livre', 'base de lógica e dados', 'Gerenciamento de bancos de dados SQL e criação de dashboards para tomada de decisão.'],
+  [2, 22, 'Desenvolvedor Back-end / Mobile', 'livre', 'base de Engenharia de Software', 'Criação de APIs, regras de negócio, servidores e aplicativos móveis.'],
+  [2, 25, 'Automação Industrial (OT) / IoT', 'livre', 'vivência fabril', 'Integração entre sistemas digitais, sensores, CLPs e máquinas industriais.'],
+  [3, 28, 'Desenvolvedor Full-stack', 'preso', '', 'Domínio completo do desenvolvimento, construindo tanto o front-end quanto o back-end.'],
+  [3, 32, 'Consultor / Dev ERP e CRM', 'preso', '', 'Customização e gestão de grandes sistemas corporativos de finanças, RH e vendas, como SAP e TOTVS.'],
+  [3, 36, 'Analista de SOC (Cibersegurança)', 'preso', '', 'Monitoramento em tempo real contra ataques cibernéticos, invasões e ameaças.'],
+  [3, 40, 'Governança (ITIL) / LGPD', 'preso', '', 'Auditoria de processos de TI e garantia do cumprimento das leis de proteção de dados.'],
+  [3, 45, 'Analista de Sistemas / Product Owner', 'preso', '', 'Levantamento de requisitos de clientes e definição das prioridades do produto.'],
+  [4, 48, 'Engenheiro de Cloud', 'preso', '', 'Arquitetura e gestão de servidores e infraestruturas escaláveis na nuvem, como AWS e Azure.'],
+  [4, 52, 'Engenheiro de Dados', 'preso', '', 'Construção de pipelines gigantes para coleta, limpeza e organização de Big Data.'],
+  [4, 56, 'Engenheiro de DevOps / SRE', 'preso', '', 'Automação de deploys (CI/CD), containers e garantia de alta disponibilidade 24/7.'],
+  [4, 60, 'Pentester (Ethical Hacker)', 'preso', '', 'Simulação de invasões éticas para descobrir vulnerabilidades antes de criminosos.'],
+  [4, 65, 'Sistemas Embarcados / Game Dev', 'preso', '', 'Programação de baixo nível para hardware, veículos ou motores gráficos.'],
+  [5, 70, 'Engenheiro / Arquiteto de Software', 'preso', 'meta da graduação', 'Projeto estrutural de sistemas complexos de alto tráfego e escolha de tecnologias.'],
+  [5, 74, 'Platform Engineer', 'preso', '', 'Criação de plataformas e ferramentas internas para acelerar dezenas de desenvolvedores.'],
+  [5, 78, 'Cientista de Dados / Eng. de IA', 'preso', '', 'Criação e treino de modelos de Inteligência Artificial e Machine Learning.'],
+  [5, 82, 'Arquiteto de Cibersegurança', 'preso', '', 'Desenho das defesas globais, criptografia e segurança máxima da corporação.'],
+  [5, 85, 'Desenvolvedor Blockchain / Web3', 'preso', '', 'Desenvolvimento de contratos inteligentes e aplicações descentralizadas.'],
+  [6, 88, 'Tech Lead', 'preso', '', 'Liderança técnica de times de engenharia e mentoria de desenvolvedores.'],
+  [6, 92, 'Scrum Master / Agile Coach', 'preso', '', 'Gestão da metodologia ágil, remoção de impedimentos e eficiência das equipes.'],
+  [6, 96, 'Product Manager / Gerente de TI', 'preso', '', 'Gestão de orçamentos, pessoas, visão de produto e resultados de negócio.'],
+  [6, 100, 'CTO (Chief Technology Officer)', 'preso', 'chefão final', 'Executivo máximo de tecnologia, definindo toda a estratégia tecnológica da empresa.']
+];
+
+/* ---------- mapa ---------- */
+
+// A arte usa pixels grandes: 1 pixel do jogo = 2 pixels da tela.
+const PIXEL = 2;
+const tocavel = matchMedia('(hover: none), (pointer: coarse)').matches;
+const CHAO = tocavel ? 200 : 226; // no celular a rua sobe, para os botões não cobrirem
+const ESPACO = [0, 42, 46, 48, 50, 54, 62];
+const LARGURA = [0, 62, 62, 68, 70, 74, 92];
+const ALTURA = [0, 46, 72, 98, 122, 140, 156];
+
+const predios = [];
+const inicioMundo = [];
+let fimDaRua = 150;
+CARGOS.forEach(([mundo, nivel, cargo, estado, nota, descricao], i) => {
+  if (!inicioMundo[mundo]) {
+    fimDaRua += mundo === 1 ? 0 : 46;
+    inicioMundo[mundo] = fimDaRua - 24;
+  }
+  const l = LARGURA[mundo] + (i % 3) * 5 + (nivel === 100 ? 26 : 0);
+  const a = ALTURA[mundo] + ((i * 7) % 4) * 5 + (nivel === 100 ? 8 : 0);
+  predios.push({ i, mundo, nivel, cargo, estado, nota, descricao, x: fimDaRua, l, a: Math.min(a, 168), visto: false });
+  fimDaRua += l + ESPACO[mundo] + 22;
+});
+const RUA = fimDaRua + 60;
+
+/* ---------- ferramentas de desenho ---------- */
+
+const $ = id => document.getElementById(id);
+const jogo = $('jogo');
+const tela = jogo.querySelector('canvas');
+const ctx = tela.getContext('2d');
+const arte = document.createElement('canvas');
+const g = arte.getContext('2d');
+const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// Sorteio fixo: a cidade sai igual em toda visita
+function sorteio(semente) {
+  let s = semente * 9301 + 49297;
+  return () => (s = (s * 16807) % 2147483647) / 2147483647;
+}
+function caixa(c, cor, x, y, l, a) {
+  c.fillStyle = cor;
+  c.fillRect(Math.round(x), Math.round(y), Math.round(l), Math.round(a));
+}
+
+let L = 400;
+let A = 275;
+let escala = 1;
+function ajustar() {
+  const r = jogo.getBoundingClientRect();
+  escala = Math.min(devicePixelRatio || 1, 2);
+  tela.width = Math.round(r.width * escala);
+  tela.height = Math.round(r.height * escala);
+  L = arte.width = Math.ceil(r.width / PIXEL);
+  A = arte.height = Math.ceil(r.height / PIXEL);
+}
+new ResizeObserver(ajustar).observe(jogo);
+ajustar();
+
+/* ---------- prédios ---------- */
+
+const PALETA = {
+  livre: { corpo: '#33242b', claro: '#4a333c', escuro: '#21161b', janela: '#3df0d8', brilho: '#b9fff5', detalhe: '#ff3b46' },
+  agora: { corpo: '#5a161d', claro: '#8a222c', escuro: '#360c11', janela: '#ffd9dc', brilho: '#ffffff', detalhe: '#ff3b46' },
+  preso: { corpo: '#281c20', claro: '#403035', escuro: '#170f12', janela: '#0f090b', brilho: '#0f090b', detalhe: '#54373d' }
+};
+
+// Cada prédio é desenhado uma vez só e guardado em um canvas próprio
+function construir(p) {
+  const margem = 14;
+  const c = document.createElement('canvas');
+  c.width = p.l + margem * 2;
+  c.height = p.a + 34;
+  const d = c.getContext('2d');
+  const cor = PALETA[p.estado];
+  const acaso = sorteio(p.nivel + 3);
+  const base = c.height;
+  const topo = base - p.a;
+  const x = margem;
+  const l = p.l;
+
+  const janelas = (jx, jy, jl, ja, passoX, passoY, tamX, tamY) => {
+    const colunas = Math.max(1, Math.floor((jl + passoX - tamX) / passoX));
+    const sobra = Math.floor((jl - (colunas - 1) * passoX - tamX) / 2);
+    for (let y = jy; y + tamY <= jy + ja; y += passoY) {
+      for (let k = 0; k < colunas; k++) {
+        const apagada = p.estado !== 'preso' && acaso() < 0.16;
+        caixa(d, apagada ? cor.escuro : cor.janela, jx + sobra + k * passoX, y, tamX, tamY);
+        if (!apagada) caixa(d, cor.brilho, jx + sobra + k * passoX, y, 1, 1);
+      }
+    }
+  };
+  const bloco = (bx, by, bl, ba) => {
+    caixa(d, cor.corpo, bx, by, bl, ba);
+    caixa(d, cor.claro, bx, by, 2, ba);
+    caixa(d, cor.escuro, bx + bl - 3, by, 3, ba);
+    caixa(d, cor.claro, bx, by, bl, 2);
+  };
+
+  if (p.mundo === 1) {
+    if (p.i % 2) { // telhado inclinado
+      for (let k = 0; k < 12; k++) caixa(d, k % 3 ? cor.escuro : cor.claro, x - 4 + k * 2, topo - k + 2, l + 8 - k * 4, 1);
+    } else { // loja com platibanda e parabólica
+      caixa(d, cor.claro, x - 3, topo - 4, l + 6, 5);
+      caixa(d, cor.detalhe, x + l - 16, topo - 12, 9, 3);
+      caixa(d, cor.detalhe, x + l - 12, topo - 9, 1, 5);
+    }
+    bloco(x, topo, l, p.a);
+    janelas(x + 4, topo + 7, l - 8, 8, 12, 12, 7, 7);
+    const meio = x + Math.floor(l / 2) - 6;
+    caixa(d, cor.janela, x + 5, base - 20, meio - x - 9, 13);
+    caixa(d, cor.janela, meio + 16, base - 20, x + l - meio - 21, 13);
+    for (let k = 0; k < l; k += 6) caixa(d, (k / 6) % 2 ? cor.claro : cor.detalhe, x + k, base - 27, Math.min(6, l - k), 5);
+  } else if (p.mundo === 2) {
+    bloco(x, topo, l, p.a);
+    for (let y = topo + 5; y < base; y += 5) caixa(d, cor.escuro, x + 2, y, l - 5, 1);
+    if (p.i % 2) { // caixa d'água
+      caixa(d, cor.claro, x + 8, topo - 13, 15, 9);
+      caixa(d, cor.escuro, x + 10, topo - 4, 2, 4);
+      caixa(d, cor.escuro, x + 19, topo - 4, 2, 4);
+    } else { // antena
+      caixa(d, cor.claro, x + l - 15, topo - 17, 1, 17);
+      caixa(d, cor.claro, x + l - 19, topo - 13, 9, 1);
+      caixa(d, cor.claro, x + l - 17, topo - 9, 5, 1);
+    }
+    janelas(x + 5, topo + 8, l - 10, p.a - 34, 12, 14, 7, 9);
+    caixa(d, cor.detalhe, x, base - 24, l, 2);
+  } else if (p.mundo === 3) {
+    bloco(x, topo, l, p.a);
+    caixa(d, cor.claro, x - 3, topo - 3, l + 6, 4);
+    caixa(d, cor.corpo, x + 10, topo - 10, l - 20, 7);
+    janelas(x + 4, topo + 7, l - 8, p.a - 34, 8, 8, 5, 5);
+    for (let k = 0; k < 4; k++) caixa(d, cor.claro, x + 5 + k * ((l - 14) / 3), base - 22, 4, 22);
+    caixa(d, cor.detalhe, x - 2, base - 25, l + 4, 3);
+  } else if (p.mundo === 4) { // recuos, como um arranha-céu
+    const alto = Math.floor(p.a * 0.34);
+    bloco(x + 14, topo, l - 28, alto);
+    bloco(x + 7, topo + alto, l - 14, alto);
+    bloco(x, topo + alto * 2, l, p.a - alto * 2);
+    caixa(d, cor.claro, x + l / 2 - 1, topo - 20, 2, 20);
+    janelas(x + 17, topo + 6, l - 34, alto - 8, 6, 6, 4, 3);
+    janelas(x + 10, topo + alto + 5, l - 20, alto - 7, 6, 6, 4, 3);
+    janelas(x + 4, topo + alto * 2 + 5, l - 8, p.a - alto * 2 - 30, 6, 6, 4, 3);
+  } else if (p.mundo === 5) { // torre que afina, com anéis
+    for (let y = 0; y < p.a; y++) {
+      const curva = Math.round(Math.cos((y / p.a) * Math.PI / 2) * (l * 0.24));
+      caixa(d, cor.corpo, x + curva, topo + y, l - curva * 2, 1);
+      caixa(d, cor.claro, x + curva, topo + y, 2, 1);
+      caixa(d, cor.escuro, x + l - curva - 3, topo + y, 3, 1);
+      if (y > 8 && y < p.a - 28 && y % 7 < 3) caixa(d, cor.janela, x + curva + 6, topo + y, l - curva * 2 - 13, 1);
+    }
+    for (const f of [0.28, 0.56]) {
+      caixa(d, cor.claro, x - 1, topo + p.a * f, l + 2, 4);
+      caixa(d, cor.detalhe, x - 1, topo + p.a * f + 1, l + 2, 1);
+    }
+    caixa(d, cor.claro, x + l / 2 - 3, topo - 7, 6, 7);
+    caixa(d, cor.claro, x + l / 2 - 1, topo - 20, 2, 14);
+  } else { // megatorre: dois blocos ligados por pontes
+    const lado = Math.floor(l * 0.36);
+    bloco(x, topo + 14, lado, p.a - 14);
+    bloco(x + l - lado, topo, lado, p.a);
+    caixa(d, cor.escuro, x + lado, topo + 34, l - lado * 2, p.a - 34);
+    for (let y = topo + 40; y < base - 30; y += 24) caixa(d, cor.claro, x + lado - 2, y, l - lado * 2 + 4, 8);
+    janelas(x + 3, topo + 20, lado - 6, p.a - 50, 6, 7, 4, 4);
+    janelas(x + l - lado + 3, topo + 7, lado - 6, p.a - 36, 6, 7, 4, 4);
+    caixa(d, cor.claro, x + l - lado / 2 - 1, topo - 14, 2, 14);
+    if (p.nivel === 100) { // coroa do chefão
+      const k = x + Math.floor(lado / 2) - 9;
+      caixa(d, '#7a1a22', k, topo + 6, 19, 6);
+      for (const q of [0, 8, 16]) caixa(d, '#7a1a22', k + q, topo, 3, 7);
+    }
+  }
+
+  // porta
+  const px = x + Math.floor(l / 2) - 7;
+  caixa(d, cor.escuro, px - 2, base - 21, 18, 21);
+  if (p.estado === 'preso') {
+    caixa(d, '#241719', px, base - 19, 14, 19);
+    caixa(d, '#8d767a', px + 3, base - 12, 8, 7); // cadeado
+    caixa(d, '#8d767a', px + 4, base - 16, 1, 4);
+    caixa(d, '#8d767a', px + 9, base - 16, 1, 4);
+    caixa(d, '#8d767a', px + 4, base - 17, 6, 1);
+    caixa(d, '#120c0e', px + 6, base - 10, 2, 3);
+  } else { // porta aberta, com luz lá dentro
+    caixa(d, cor.brilho, px, base - 19, 14, 19);
+    caixa(d, cor.janela, px + 2, base - 17, 10, 17);
+    caixa(d, cor.claro, px - 5, base - 19, 5, 19);
+    caixa(d, cor.brilho, px - 2, base - 10, 1, 2);
+  }
+  p.arte = c;
+  p.margem = margem;
+}
+predios.forEach(construir);
+
+/* ---------- fundo ---------- */
+
+const estrelas = (r => Array.from({ length: 130 }, () => [r(), r() * 0.62, r()]))(sorteio(7));
+
+// Uma faixa de silhuetas que se repete na horizontal
+function silhueta(semente, largura, altura, cor, luz, montanha) {
+  const c = document.createElement('canvas');
+  c.width = largura;
+  c.height = altura;
+  const d = c.getContext('2d');
+  const r = sorteio(semente);
+  if (montanha) {
+    for (let x = 0; x < largura; x++) {
+      const t = (x / largura) * Math.PI * 2;
+      const h = altura * (0.45 + Math.sin(t * 2) * 0.18 + Math.sin(t * 5 + 1) * 0.12 + Math.sin(t * 11) * 0.05);
+      caixa(d, cor, x, altura - h, 1, h);
+    }
+    return c;
+  }
+  let x = 0;
+  while (x < largura) {
+    const l = Math.min(14 + r() * 26, largura - x);
+    const h = altura * (0.3 + r() * 0.7);
+    caixa(d, cor, x, altura - h, l, h);
+    if (r() > 0.6) caixa(d, cor, x + l / 2, altura - h - 8, 1, 8);
+    for (let y = altura - h + 5; y < altura; y += 6) {
+      for (let k = 3; k < l - 3; k += 5) if (r() > 0.8) caixa(d, luz, x + k, y, 2, 2);
+    }
+    x += l;
+  }
+  return c;
+}
+const camadas = [
+  [silhueta(3, 640, 100, '#1d0c10', '', true), 0.08],
+  [silhueta(11, 700, 128, '#220e12', '#4d1c22', false), 0.2],
+  [silhueta(23, 820, 86, '#190b0e', '#6b2028', false), 0.42]
+];
+
+function misturar(a, b, t) {
+  return `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * t)).join()})`;
+}
+
+function desenharFundo(tempo) {
+  const avanco = Math.min(1, camera / (RUA - L || 1));
+  const ceu = g.createLinearGradient(0, 0, 0, CHAO);
+  ceu.addColorStop(0, misturar([9, 6, 8], [26, 5, 12], avanco));
+  ceu.addColorStop(1, misturar([44, 14, 20], [126, 22, 32], avanco));
+  g.fillStyle = ceu;
+  g.fillRect(0, 0, L, A);
+
+  for (const [ex, ey, fase] of estrelas) {
+    const brilho = calmo ? 0.7 : 0.45 + Math.sin(tempo * 1.5 + fase * 20) * 0.35;
+    g.globalAlpha = brilho;
+    caixa(g, '#ffe9ea', ((ex * 900 - camera * 0.03) % 900 + 900) % 900, ey * CHAO, fase > 0.85 ? 2 : 1, 1);
+  }
+  g.globalAlpha = 1;
+
+  // lua
+  const lx = Math.round(L * 0.76 - camera * 0.02);
+  const ly = 66;
+  for (let y = -17; y <= 17; y++) {
+    const meia = Math.round(Math.sqrt(17 * 17 - y * y));
+    caixa(g, '#f3dcdd', lx - meia, ly + y, meia * 2, 1);
+  }
+  caixa(g, '#d9b5b8', lx - 8, ly - 6, 6, 5);
+  caixa(g, '#d9b5b8', lx + 3, ly + 3, 8, 6);
+  caixa(g, '#d9b5b8', lx - 5, ly + 8, 4, 3);
+
+  for (const [imagem, ritmo] of camadas) {
+    let x = -((camera * ritmo) % imagem.width);
+    for (; x < L; x += imagem.width) g.drawImage(imagem, Math.round(x), CHAO - imagem.height);
+  }
+}
+
+function desenharRua() {
+  const c = Math.round(camera);
+  caixa(g, '#33262a', 0, CHAO, L, 13);
+  caixa(g, '#4b383d', 0, CHAO, L, 2);
+  for (let x = -(c % 24); x < L; x += 24) caixa(g, '#241a1d', x, CHAO + 2, 1, 11);
+  caixa(g, '#6a5055', 0, CHAO + 13, L, 2);
+  caixa(g, '#151012', 0, CHAO + 15, L, A - CHAO);
+  for (let x = -(c % 40); x < L; x += 40) caixa(g, '#c9aeb2', x, CHAO + 39, 20, 2);
+}
+
+function desenharEnfeites() {
+  for (const p of predios) {
+    const x = p.x + p.l + 18 - camera;
+    if (x < -40 || x > L + 40) continue;
+    if (p.i % 2) { // árvore
+      caixa(g, '#2b1a1c', x + 6, CHAO - 14, 3, 14);
+      caixa(g, '#4d141b', x, CHAO - 27, 15, 14);
+      caixa(g, '#6b1c25', x + 2, CHAO - 32, 11, 9);
+      caixa(g, '#8a2630', x + 3, CHAO - 31, 4, 3);
+    } else { // poste
+      caixa(g, '#5a474b', x + 6, CHAO - 50, 2, 50);
+      caixa(g, '#5a474b', x + 6, CHAO - 51, 13, 2);
+      caixa(g, '#fff3f3', x + 14, CHAO - 49, 6, 2);
+      g.fillStyle = 'rgba(255,225,227,.09)';
+      g.beginPath();
+      g.moveTo(x + 14, CHAO - 47);
+      g.lineTo(x + 20, CHAO - 47);
+      g.lineTo(x + 36, CHAO);
+      g.lineTo(x - 2, CHAO);
+      g.fill();
+    }
+  }
+}
+
+function desenharPredios(tempo) {
+  const pulso = calmo ? 0.6 : 0.5 + Math.sin(tempo * 3.4) * 0.5;
+  for (const p of predios) {
+    const x = Math.round(p.x - camera);
+    if (x + p.l < -30 || x > L + 30) continue;
+    const topo = CHAO - p.a;
+    if (p.estado === 'agora') {
+      for (let k = 4; k > 0; k--) {
+        g.globalAlpha = 0.07 + pulso * 0.09;
+        caixa(g, '#ff3b46', x - k * 3, topo - k * 3, p.l + k * 6, p.a + k * 3);
+      }
+      g.globalAlpha = 1;
+    }
+    g.drawImage(p.arte, x - p.margem, CHAO - p.arte.height);
+    if (p.estado === 'livre') {
+      caixa(g, '#3df0d8', x - 1, topo, 1, p.a);
+      caixa(g, '#3df0d8', x + p.l, topo, 1, p.a);
+      g.globalAlpha = 0.16;
+      caixa(g, '#3df0d8', x + p.l / 2 - 12, CHAO + 2, 24, 8);
+      g.globalAlpha = 1;
+    }
+    if (p.mundo >= 4 && Math.floor(tempo * 1.4 + p.i) % 2) caixa(g, '#ff3b46', x + (p.mundo === 6 ? p.l - Math.floor(p.l * 0.36) / 2 - 1 : p.l / 2 - 1), topo - (p.mundo === 6 ? 15 : 21), 2, 2);
+  }
+}
+
+/* ---------- personagem e carro ---------- */
+
+const jogador = { x: 70, v: 0, lado: 1, passo: 0, dirigindo: false };
+const carro = { x: 128, v: 0, lado: 1, roda: 0 };
+const fumaca = [];
+let camera = 0;
+
+function espelhar(x, largura, lado, desenhar) {
+  g.save();
+  g.translate(Math.round(x), 0);
+  if (lado < 0) g.scale(-1, 1);
+  g.translate(-largura / 2, 0);
+  desenhar();
+  g.restore();
+}
+
+function desenharJogador(tempo) {
+  const andando = Math.abs(jogador.v) > 8;
+  const balanco = andando ? Math.sin(jogador.passo) : 0;
+  const respira = !andando && !calmo && Math.sin(tempo * 2.4) > 0 ? 1 : 0;
+  const y = CHAO + 9 - 33 + (andando && Math.abs(balanco) > 0.6 ? 1 : 0);
+  espelhar(jogador.x - camera, 14, jogador.lado, () => {
+    // pernas
+    const a = Math.round(balanco * 4);
+    caixa(g, '#3f4b6e', 4 - a, y + 23, 4, 6);
+    caixa(g, '#fbf1f1', 4 - a, y + 29, 5, 3);
+    caixa(g, '#56648f', 6 + a, y + 23, 4, 6);
+    caixa(g, '#fbf1f1', 6 + a, y + 29, 5, 3);
+    // moletom vermelho
+    caixa(g, '#d8232f', 2, y + 12 + respira, 10, 12 - respira);
+    caixa(g, '#a3151f', 2, y + 12 + respira, 2, 12 - respira);
+    caixa(g, '#fbf1f1', 9, y + 14 + respira, 1, 4);
+    // braço
+    caixa(g, '#a3151f', 6 - a, y + 14 + respira, 3, 7);
+    caixa(g, '#d9a27e', 6 - a, y + 21 + respira, 3, 2);
+    // cabeça e cabelo cacheado
+    caixa(g, '#d9a27e', 3, y + 4 + respira, 9, 9);
+    caixa(g, '#1a1114', 2, y + respira, 10, 5);
+    caixa(g, '#1a1114', 1, y + 2 + respira, 3, 7);
+    caixa(g, '#1a1114', 4, y - 1 + respira, 6, 2);
+    caixa(g, '#1a1114', 11, y + 2 + respira, 2, 3);
+    caixa(g, '#120809', 9, y + 7 + respira, 2, 2);
+    caixa(g, '#1a1114', 8, y + 11 + respira, 4, 1);
+  });
+}
+
+function desenharCarro() {
+  const y = CHAO + 6;
+  const farol = jogador.dirigindo;
+  espelhar(carro.x - camera, 58, carro.lado, () => {
+    if (farol) {
+      g.fillStyle = 'rgba(255,244,244,.2)';
+      g.beginPath();
+      g.moveTo(56, y - 2);
+      g.lineTo(136, y - 17);
+      g.lineTo(136, y + 14);
+      g.lineTo(56, y + 3);
+      g.fill();
+    }
+    caixa(g, '#0000006b', 3, y + 13, 53, 3);
+    caixa(g, '#e02733', 1, y - 3, 56, 10);
+    caixa(g, '#ff5a63', 1, y - 3, 56, 2);
+    caixa(g, '#93121b', 1, y + 6, 56, 3);
+    caixa(g, '#e02733', 14, y - 11, 27, 8);
+    caixa(g, '#e02733', 18, y - 13, 19, 3);
+    caixa(g, '#1d2a33', 17, y - 10, 9, 7);
+    caixa(g, '#1d2a33', 28, y - 10, 10, 7);
+    caixa(g, '#54717f', 18, y - 9, 3, 2);
+    caixa(g, '#93121b', 0, y - 8, 8, 2); // aerofólio
+    caixa(g, '#93121b', 3, y - 6, 2, 4);
+    caixa(g, '#fbf1f1', 1, y + 1, 56, 1);
+    caixa(g, farol ? '#ffffff' : '#c9aeb2', 54, y - 1, 3, 3);
+    caixa(g, '#ff8a90', 0, y - 1, 2, 3);
+    if (farol) { // cabeça de quem dirige
+      caixa(g, '#d9a27e', 29, y - 9, 5, 5);
+      caixa(g, '#1a1114', 28, y - 11, 6, 3);
+    }
+    for (const rx of [12, 45]) {
+      caixa(g, '#0c0809', rx - 6, y + 4, 12, 12);
+      caixa(g, '#0c0809', rx - 7, y + 6, 14, 8);
+      caixa(g, '#a88d91', rx - 3, y + 7, 6, 6);
+      const quarto = Math.floor(carro.roda) % 2;
+      caixa(g, '#4b383d', rx - (quarto ? 3 : 1), y + (quarto ? 9 : 7), quarto ? 6 : 2, quarto ? 2 : 6);
+    }
+  });
+}
+
+/* ---------- textos por cima, em resolução cheia ---------- */
+
+const FONTE = "ui-monospace, Consolas, 'Courier New', monospace";
+function quebrar(texto, max) {
+  const linhas = [''];
+  for (const palavra of texto.split(' ')) {
+    const tentativa = `${linhas.at(-1)} ${palavra}`.trim();
+    if (tentativa.length > max && linhas.at(-1)) linhas.push(palavra);
+    else linhas[linhas.length - 1] = tentativa;
+  }
+  return linhas;
+}
+predios.forEach(p => { p.linhas = quebrar(p.cargo, 21); });
+
+function placa(p) {
+  const x = (p.x + p.l / 2 - camera) * PIXEL;
+  if (x < -160 || x > L * PIXEL + 160) return;
+  const alto = { 1: 14, 2: 18, 3: 12, 4: 22, 5: 22, 6: 16 }[p.mundo];
+  const base = (CHAO - p.a - alto) * PIXEL;
+  const altura = 22 + p.linhas.length * 14;
+  const largura = Math.max(...p.linhas.map(t => t.length)) * 7.2 + 18;
+  const y = Math.max(base - altura, L < 330 ? 78 : 60);
+  ctx.fillStyle = p.estado === 'preso' ? '#120c0ee8' : '#0b0809f2';
+  ctx.fillRect(x - largura / 2, y, largura, altura);
+  ctx.strokeStyle = p.estado === 'preso' ? '#5d454a' : ESTADOS[p.estado].cor;
+  ctx.lineWidth = 2;
+  ctx.strokeRect(x - largura / 2, y, largura, altura);
+  ctx.textAlign = 'center';
+  ctx.fillStyle = ESTADOS[p.estado].cor;
+  ctx.font = `700 13px ${FONTE}`;
+  ctx.fillText(`LVL ${String(p.nivel).padStart(2, '0')}`, x, y + 15);
+  ctx.fillStyle = p.estado === 'preso' ? '#c6b1b4' : '#fbf1f1';
+  ctx.font = `600 12px ${FONTE}`;
+  p.linhas.forEach((linha, i) => ctx.fillText(linha, x, y + 30 + i * 14));
+}
+
+function balao(texto, x, y, fundo, letra) {
+  ctx.font = `700 13px ${FONTE}`;
+  ctx.textAlign = 'center';
+  const l = ctx.measureText(texto).width + 20;
+  const cx = Math.max(l / 2 + 6, Math.min(L * PIXEL - l / 2 - 6, x));
+  ctx.fillStyle = fundo;
+  ctx.fillRect(cx - l / 2, y - 26, l, 26);
+  ctx.fillRect(x - 5, y, 10, 4);
+  ctx.fillRect(x - 2, y + 4, 4, 4);
+  ctx.fillStyle = letra;
+  ctx.fillText(texto, cx, y - 9);
+}
+
+function desenharTextos(tempo) {
+  predios.forEach(placa);
+
+  for (let m = 1; m <= 6; m++) {
+    const x = (inicioMundo[m] - camera) * PIXEL;
+    if (x < -200 || x > L * PIXEL + 200) continue;
+    ctx.textAlign = 'left';
+    ctx.font = `700 14px ${FONTE}`;
+    ctx.fillStyle = '#e3cdd0';
+    ctx.fillText(`MUNDO ${m}: ${MUNDOS[m - 1].toUpperCase()}`, x, (CHAO + 30) * PIXEL);
+  }
+
+  const sobe = calmo ? 0 : Math.sin(tempo * 4) * 4;
+  const primeiro = predios[0];
+  const px = (primeiro.x + primeiro.l + 14 - camera) * PIXEL;
+  const cx = (jogador.dirigindo ? carro.x : jogador.x) - camera;
+  const perto = predioPerto();
+  if (perto) {
+    balao(tocavel ? 'TOQUE EM VER' : 'ESPAÇO ou CLIQUE para ver', cx * PIXEL, (CHAO - (jogador.dirigindo ? 14 : 30)) * PIXEL + sobe, '#fbf1f1', '#140607');
+  } else if (!jogador.dirigindo && pertoDoCarro()) {
+    balao(tocavel ? 'TOQUE EM CARRO' : '[E] para dirigir', (carro.x - camera) * PIXEL, (CHAO - 14) * PIXEL + sobe, '#ff3b46', '#140607');
+  }
+  if (px > -120 && px < L * PIXEL + 120) { // bandeira do checkpoint
+    const topo = (CHAO - 76) * PIXEL;
+    ctx.fillStyle = '#fbf1f1';
+    ctx.fillRect(px, topo, 4, 76 * PIXEL);
+    ctx.fillStyle = '#ff3b46';
+    ctx.fillRect(px + 4, topo + sobe / 2, 128, 28);
+    ctx.fillStyle = '#140607';
+    ctx.textAlign = 'left';
+    ctx.font = `700 12.5px ${FONTE}`;
+    ctx.fillText('VOCÊ ESTÁ AQUI', px + 14, topo + 18 + sobe / 2);
+  }
+}
+
+/* ---------- controles ---------- */
+
+const TECLAS = { ArrowLeft: 'esquerda', a: 'esquerda', ArrowRight: 'direita', d: 'direita' };
+const apertadas = new Set();
+let comecou = false;
+let aberto = null;
+
+const pertoDoCarro = () => Math.abs(jogador.x - carro.x) < 40;
+function predioPerto() {
+  const x = jogador.dirigindo ? carro.x : jogador.x;
+  return predios.find(p => x > p.x - 4 && x < p.x + p.l + 4);
+}
+
+function usarCarro() {
+  if (!comecou || aberto) return;
+  if (jogador.dirigindo) {
+    jogador.dirigindo = false;
+    jogador.x = Math.max(12, carro.x - carro.lado * 24);
+    jogador.v = carro.v = 0;
+  } else if (pertoDoCarro()) {
+    jogador.dirigindo = true;
+    carro.lado = jogador.lado;
+  }
+}
+
+addEventListener('keydown', evento => {
+  const tecla = evento.key.length === 1 ? evento.key.toLowerCase() : evento.key;
+  if (aberto) {
+    if (tecla === 'Escape') fechar();
+    if (tecla === 'ArrowLeft') vizinho(-1);
+    if (tecla === 'ArrowRight') vizinho(1);
+    if (tecla.startsWith('Arrow')) evento.preventDefault();
+    return;
+  }
+  // As setas e o espaço são do jogo: não rolam a página
+  if (tecla.startsWith('Arrow')) evento.preventDefault();
+  const emBotao = evento.target.closest?.('button');
+  if (tecla === ' ' && !emBotao) {
+    evento.preventDefault();
+    if (!evento.repeat) comecou ? inspecionar() : iniciar();
+  }
+  if (!comecou) return;
+  if (TECLAS[tecla]) apertadas.add(TECLAS[tecla]);
+  if (tecla === 'e' && !evento.repeat) usarCarro();
+});
+addEventListener('keyup', evento => {
+  const tecla = evento.key.length === 1 ? evento.key.toLowerCase() : evento.key;
+  apertadas.delete(TECLAS[tecla]);
+});
+addEventListener('blur', () => apertadas.clear());
+
+for (const botao of document.querySelectorAll('[data-tecla]')) {
+  const lado = botao.dataset.tecla;
+  botao.addEventListener('pointerdown', evento => {
+    botao.setPointerCapture(evento.pointerId);
+    apertadas.add(lado);
+  });
+  for (const fim of ['pointerup', 'pointercancel', 'lostpointercapture']) botao.addEventListener(fim, () => apertadas.delete(lado));
+  botao.addEventListener('contextmenu', evento => evento.preventDefault());
+}
+$('botao-carro').addEventListener('click', usarCarro);
+$('botao-ver').addEventListener('click', inspecionar);
+
+function predioEm(evento) {
+  const r = tela.getBoundingClientRect();
+  const x = (evento.clientX - r.x) / PIXEL + camera;
+  const y = (evento.clientY - r.y) / PIXEL;
+  return predios.find(p => x > p.x && x < p.x + p.l && y > CHAO - p.a - 36 && y < CHAO);
+}
+tela.addEventListener('click', evento => {
+  if (!comecou) return;
+  const p = predioEm(evento);
+  if (p) abrir(p);
+});
+tela.addEventListener('pointermove', evento => { tela.style.cursor = comecou && predioEm(evento) ? 'pointer' : ''; });
+
+/* ---------- ficha do cargo ---------- */
+
+function inspecionar() {
+  const p = predioPerto();
+  if (p && comecou && !aberto) abrir(p);
+}
+function abrir(p) {
+  aberto = p;
+  apertadas.clear();
+  p.visto = true;
+  const estado = ESTADOS[p.estado];
+  $('mundo').textContent = `Mundo ${p.mundo}: ${MUNDOS[p.mundo - 1]}`;
+  $('lvl').textContent = `LVL ${p.nivel}`;
+  $('cargo').textContent = p.cargo;
+  $('nivel').firstElementChild.style.width = `${p.nivel}%`;
+  $('estado').textContent = estado.texto + (p.nota ? `: ${p.nota}` : '');
+  $('estado').style.setProperty('--c', estado.cor);
+  $('descricao').textContent = p.descricao;
+  $('anterior').disabled = p.i === 0;
+  $('proximo').disabled = p.i === predios.length - 1;
+  if ($('ficha').hidden) {
+    $('ficha').hidden = false;
+    $('fechar').focus({ preventScroll: true });
+  }
+  placar();
+}
+function vizinho(d) {
+  const p = predios[aberto.i + d];
+  if (!p) return;
+  mover(p.x + p.l / 2);
+  abrir(p);
+}
+function fechar() {
+  $('ficha').hidden = true;
+  aberto = null;
+  jogo.focus({ preventScroll: true });
+}
+$('fechar').addEventListener('click', fechar);
+$('anterior').addEventListener('click', () => vizinho(-1));
+$('proximo').addEventListener('click', () => vizinho(1));
+$('ficha').addEventListener('click', evento => { if (evento.target === $('ficha')) fechar(); });
+$('ficha').addEventListener('keydown', evento => { // o Tab fica dentro da ficha
+  if (evento.key !== 'Tab') return;
+  const botoes = [...$('ficha').querySelectorAll('button:not(:disabled)')];
+  const ponta = evento.shiftKey ? botoes[0] : botoes.at(-1);
+  if (document.activeElement !== ponta) return;
+  evento.preventDefault();
+  (evento.shiftKey ? botoes.at(-1) : botoes[0]).focus();
+});
+
+/* ---------- placar, mapa e teleporte ---------- */
+
+const XP_TOTAL = predios.reduce((soma, p) => soma + p.nivel * 10, 0);
+function placar() {
+  const vistos = predios.filter(p => p.visto);
+  const xp = vistos.reduce((soma, p) => soma + p.nivel * 10, 0);
+  const b = document.createElement('b');
+  b.textContent = xp === XP_TOTAL ? 'XP MÁXIMO' : `${xp} XP`;
+  $('xp').replaceChildren(b, ` ${vistos.length} de ${predios.length} prédios`);
+}
+placar();
+
+for (const p of predios) {
+  const marca = document.createElement('i');
+  marca.className = p.estado;
+  marca.style.left = `${((p.x + p.l / 2) / RUA) * 100}%`;
+  $('mapa').prepend(marca);
+}
+const seta = $('mapa').querySelector('span');
+
+const botoesMundo = MUNDOS.map((nome, i) => {
+  const botao = document.createElement('button');
+  botao.type = 'button';
+  botao.textContent = i + 1;
+  botao.title = `Mundo ${i + 1}: ${nome}`;
+  botao.setAttribute('aria-label', botao.title);
+  botao.addEventListener('click', () => {
+    iniciar();
+    mover(inicioMundo[i + 1] + 8);
+    camera = alvoCamera();
+    jogo.focus({ preventScroll: true });
+  });
+  $('mundos').append(botao);
+  return botao;
+});
+
+// O carro vem junto, para ninguém ficar a pé no fim da rua
+function mover(x) {
+  jogador.v = carro.v = 0;
+  if (jogador.dirigindo) carro.x = x;
+  else {
+    jogador.x = x;
+    if (Math.abs(carro.x - x) > 250) carro.x = Math.max(34, x - 46);
+  }
+}
+
+function iniciar() {
+  if (comecou) return;
+  comecou = true;
+  $('inicio').hidden = true;
+  jogo.focus({ preventScroll: true });
+}
+$('jogar').addEventListener('click', iniciar);
+if (tocavel) $('ajuda').textContent = 'Use as setas na tela para andar. Toque em Carro para dirigir e em Ver para entrar.';
+
+/* ---------- laço principal ---------- */
+
+function alvoCamera() {
+  const x = jogador.dirigindo ? carro.x + carro.lado * 40 : jogador.x;
+  return Math.max(0, Math.min(RUA - L, x - L / 2));
+}
+
+function atualizar(dt) {
+  const direcao = (apertadas.has('direita') ? 1 : 0) - (apertadas.has('esquerda') ? 1 : 0);
+  if (jogador.dirigindo) {
+    carro.v += direcao * 520 * dt;
+    if (!direcao) carro.v *= 0.04 ** dt;
+    carro.v = Math.max(-360, Math.min(360, carro.v));
+    if (direcao) carro.lado = direcao;
+    carro.x += carro.v * dt;
+    if (carro.x < 34 || carro.x > RUA - 34) carro.v = 0;
+    carro.x = Math.max(34, Math.min(RUA - 34, carro.x));
+    carro.roda += Math.abs(carro.v) * dt * 0.2;
+    jogador.x = carro.x;
+    jogador.lado = carro.lado;
+    if (Math.abs(carro.v) > 30 && Math.random() < dt * 34) {
+      fumaca.push({ x: carro.x - carro.lado * 29, y: CHAO + 12, vx: -carro.lado * 14, vida: 1 });
+    }
+  } else {
+    jogador.v += (direcao * 92 - jogador.v) * Math.min(1, dt * 12);
+    if (direcao) jogador.lado = direcao;
+    jogador.x = Math.max(10, Math.min(RUA - 10, jogador.x + jogador.v * dt));
+    jogador.passo += Math.abs(jogador.v) * dt * 0.13;
+  }
+  for (let i = fumaca.length - 1; i >= 0; i--) {
+    const f = fumaca[i];
+    f.vida -= dt * 1.5;
+    f.x += f.vx * dt;
+    f.y -= 13 * dt;
+    if (f.vida <= 0) fumaca.splice(i, 1);
+  }
+  camera += (alvoCamera() - camera) * (1 - 0.004 ** dt);
+}
+
+let mundoAtual = 0;
+function atualizarHud() {
+  const x = jogador.dirigindo ? carro.x : jogador.x;
+  seta.style.left = `${(x / RUA) * 100}%`;
+  let mundo = 1;
+  for (let m = 2; m <= 6; m++) if (x >= inicioMundo[m]) mundo = m;
+  if (mundo === mundoAtual) return;
+  mundoAtual = mundo;
+  botoesMundo.forEach((botao, i) => botao.setAttribute('aria-current', i + 1 === mundo));
+}
+
+function desenhar(tempo) {
+  desenharFundo(tempo);
+  desenharRua();
+  desenharEnfeites();
+  desenharPredios(tempo);
+  for (const f of fumaca) {
+    g.globalAlpha = f.vida * 0.55;
+    const t = 3 + (1 - f.vida) * 7;
+    caixa(g, '#cdb9bc', f.x - camera - t / 2, f.y - t / 2, t, t);
+  }
+  g.globalAlpha = 1;
+  if (jogador.dirigindo) desenharCarro();
+  else {
+    desenharCarro();
+    desenharJogador(tempo);
+  }
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(arte, 0, 0, L * PIXEL * escala, A * PIXEL * escala);
+  ctx.setTransform(escala, 0, 0, escala, 0, 0);
+  desenharTextos(tempo);
+}
+
+let quadro = 0;
+let anterior = 0;
+function rodar(agora) {
+  const dt = Math.min((agora - anterior) / 1000, 0.05);
+  anterior = agora;
+  if (!aberto) atualizar(dt);
+  atualizarHud();
+  desenhar(agora / 1000);
+  quadro = requestAnimationFrame(rodar);
+}
+// Fora da tela o jogo para, para não gastar bateria
+new IntersectionObserver(([item]) => {
+  cancelAnimationFrame(quadro);
+  if (!item.isIntersecting) return;
+  anterior = performance.now();
+  quadro = requestAnimationFrame(rodar);
+}).observe(jogo);
+</script>
+</body>
+</html>
