@@ -19,7 +19,7 @@ function Projeto({ nome, cor, resumo, texto, detalhe, tecnologias, link, telas }
   const semMovimento = useReducedMotion();
   const { scrollYProgress } = useScroll({ target: cartao, offset: ['start end', 'start 0.15'] });
   const scale = useTransform(scrollYProgress, [0, 1], semMovimento ? [1, 1] : [0.86, 1]);
-  const rotate = useTransform(scrollYProgress, [0, 1], semMovimento ? [0, 0] : [cor === 'verde' ? -4 : 4, 0]);
+  const rotate = useTransform(scrollYProgress, [0, 1], semMovimento ? [0, 0] : [cor === 'vermelho' ? -4 : 4, 0]);
 
   // A janela inclina na direção do mouse
   const mouseX = useMotionValue(0);

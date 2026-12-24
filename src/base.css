@@ -7,12 +7,12 @@
 }
 
 :root {
-  --fundo: #151114;
-  --texto: #fbf4ea;
-  --fraco: #bcaeb7;
-  --tinta: #17110f;
-  --vermelho: #ff4a36;
-  --amarelo: #ffd23f;
+  --fundo: #0b0809;
+  --texto: #fbf1f1;
+  --fraco: #c2a9ad;
+  --tinta: #140607;
+  --vermelho: #ff3b46;
+  --painel: #1b1013;
 }
 
 * {
@@ -60,7 +60,7 @@ h3 {
 }
 
 :focus-visible {
-  outline: 3px solid var(--amarelo);
+  outline: 3px solid #fff;
   outline-offset: 3px;
 }
 

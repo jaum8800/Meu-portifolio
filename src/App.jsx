@@ -1,13 +1,14 @@
 import { MotionConfig } from 'motion/react';
 import Topo from './Topo.jsx';
 import Abertura from './Abertura.jsx';
+import Apresentacao from './Apresentacao.jsx';
 import Faixa from './Faixa.jsx';
-import Api from './Api.jsx';
-import Caminho from './Caminho.jsx';
-import Estudio from './Estudio.jsx';
 import Projetos from './Projetos.jsx';
+import Api from './Api.jsx';
+import Trajetoria from './Trajetoria.jsx';
 import Conhecimentos from './Conhecimentos.jsx';
 import Sobre from './Sobre.jsx';
+import Jogo from './Jogo.jsx';
 import Contato from './Contato.jsx';
 
 export default function App() {
@@ -16,13 +17,14 @@ export default function App() {
       <Topo />
       <main>
         <Abertura />
+        <Apresentacao />
         <Faixa />
         <Projetos />
         <Api />
-        <Caminho />
+        <Trajetoria />
         <Conhecimentos />
-        <Estudio />
         <Sobre />
+        <Jogo />
       </main>
       <Contato />
     </MotionConfig>

@@ -36,12 +36,12 @@ section {
   margin-top: 16px;
   padding: 28px;
   border-radius: 28px;
-  background: #231d22;
+  background: var(--painel);
 }
 
 h2 {
   font-size: 1.5rem;
-  color: var(--amarelo);
+  color: #ff7780;
   margin-bottom: 18px;
 }
 

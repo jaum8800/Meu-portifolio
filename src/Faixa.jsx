@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import { motion, useAnimationFrame, useInView, useMotionValue, useReducedMotion, useScroll, useSpring, useTransform, useVelocity } from 'motion/react';
 
-const TEMAS = ['Java', 'Back-end', 'JavaScript', 'Redes', 'Python', 'SQL', 'After Effects', 'Blender'];
+const TEMAS = ['Java', 'Back-end', 'JavaScript', 'Redes', 'Python', 'Linux', 'SQL', 'Suporte'];
 
 // Anda sozinha e acelera quando a pessoa rola a página
 export default function Faixa() {

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { trajetoria } from './dados.js';
+import { experiencia } from './dados.js';
 import foto from './imagens/foto.jpg';
 
 export default function Sobre() {
@@ -19,13 +19,13 @@ export default function Sobre() {
         <img src={foto} alt="Foto de João Vitor" width="720" height="720" />
       </motion.div>
       <div>
-        <h2>Quem edita aprende a cuidar do detalhe</h2>
+        <h2>Quem está por trás</h2>
         <p className="sobre-texto">
-          Um quadro a mais estraga um corte. Um segundo de atraso estraga um som. Levei essa atenção para o código
-          e para o suporte: gosto de achar o que está errado e deixar funcionando bem.
+          Sou o João Vitor. Gosto de achar o que está errado e deixar funcionando, seja um computador ou um código.
+          Também editei vídeo por seis anos, o que me ajuda a cuidar do visual do que programo.
         </p>
-        <ul className="trajetoria">
-          {trajetoria.map(([titulo, quando, texto], i) => (
+        <ul className="experiencia">
+          {experiencia.map(([titulo, quando, texto], i) => (
             <li key={titulo} className={aberto === i ? 'aberto' : ''}>
               <button type="button" aria-expanded={aberto === i} onClick={() => setAberto(aberto === i ? -1 : i)}>
                 <strong>{titulo}</strong>

@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { conhecimentos, grupos } from './dados.js';
 
-const CORES = ['verde', 'azul', 'laranja', 'roxo'];
+const CORES = ['vermelho', 'claro', 'vinho', 'cinza'];
 
 export default function Conhecimentos() {
   const [grupo, setGrupo] = useState(null);
