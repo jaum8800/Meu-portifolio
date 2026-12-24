@@ -7,7 +7,16 @@ export default defineConfig({
   plugins: [react()],
   build: {
     outDir: 'docs',
+    assetsDir: 'arquivos',
     chunkSizeWarningLimit: 700,
-    rollupOptions: { input: ['index.html', 'curriculo.html'] }
+    rollupOptions: {
+      input: ['index.html', 'curriculo.html'],
+      // Nomes fixos: cada build substitui os arquivos anteriores
+      output: {
+        entryFileNames: 'arquivos/[name].js',
+        chunkFileNames: 'arquivos/[name].js',
+        assetFileNames: 'arquivos/[name][extname]'
+      }
+    }
   }
 });
