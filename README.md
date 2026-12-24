@@ -1,21 +1,39 @@
 # Meu portfólio
 
-Site pessoal com meus projetos, conhecimentos e currículo.
-
 **[Abrir o site](https://jaum8800.github.io/Meu-portifolio/)**
 
-Feito em HTML e CSS, sem framework. A página de currículo já sai pronta para imprimir ou salvar em PDF.
+Site pessoal em React, com projetos, estudos e demonstrações para mexer.
 
-Projeto em desenvolvimento.
+- Peças 3D que giram e mudam de cor
+- Simulação de API: escolha uma rota e veja a resposta em JSON
+- Estúdio com timeline e uma demonstração para cada programa de edição, até uma batida com som gerado no navegador
+- Quem prefere menos movimento no sistema vê a versão sem animações
+
+## Tecnologias
+
+React, Vite, [Motion](https://motion.dev) para as animações e [Three.js](https://threejs.org) para o 3D.
+
+## Como rodar
+
+Precisa do [Node.js](https://nodejs.org) 22 ou mais novo. No Windows, dois cliques em `abrir.bat` fazem tudo.
+
+```bash
+npm install
+npm run dev
+```
+
+`npm run build` gera a versão final na pasta `docs`, que é a publicada pelo GitHub Pages.
 
 ## Estrutura
 
 ```
-index.html       página inicial e projetos
-curriculo.html   currículo
-css/style.css    estilo das duas páginas
-fonts/           fonte Archivo
-imagens/         foto e telas dos projetos
+index.html        página principal
+curriculo.html    currículo, pronto para imprimir
+src/dados.js      textos, projetos e estudos: comece por aqui
+src/App.jsx       ordem das seções
+src/*.jsx         uma seção por arquivo
+src/demos/        demonstrações do estúdio
+docs/             versão publicada, gerada pelo build
 ```
 
 ## Autor
