@@ -1,45 +1,21 @@
 # Meu portfólio
 
-![Status](https://img.shields.io/badge/status-projeto%20em%20desenvolvimento-e53935?style=for-the-badge)
+Site pessoal com meus projetos, conhecimentos e currículo.
 
-Meu site pessoal, feito em HTML, CSS e JavaScript puro, sem framework.
+**[Abrir o site](https://jaum8800.github.io/Meu-portifolio/)**
 
-> **Projeto em desenvolvimento.** O conteúdo e as páginas ainda estão mudando.
+Feito em HTML e CSS, sem framework. A página de currículo já sai pronta para imprimir ou salvar em PDF.
 
-## O que já funciona
-
-- Página inicial com animação de abertura, chuva de código em canvas e efeitos de rolagem
-- Vitrine de projetos que troca sozinha
-- Página de currículo (`curriculo.html`)
-- Layout adaptado para celular
-- Animações reduzidas para quem usa essa preferência no sistema
-
-## O que falta
-
-- [ ] Fazer o formulário de contato enviar a mensagem (hoje é só a tela)
-- [ ] Criar uma página para cada projeto (hoje todos abrem um aviso de "em andamento")
-- [ ] Atualizar os textos com meu objetivo atual
-
-## Tecnologias
-
-HTML, CSS e JavaScript.
-
-## Como abrir
-
-```bash
-git clone https://github.com/jaum8800/Meu-portifolio.git
-```
-
-Depois, abra `index.html` no navegador.
+Projeto em desenvolvimento.
 
 ## Estrutura
 
 ```
-index.html        página inicial
-curriculo.html    currículo
-formulario.html   contato
-andamento.html    aviso de projeto em andamento
-css/  js/  imagens/
+index.html       página inicial e projetos
+curriculo.html   currículo
+css/style.css    estilo das duas páginas
+fonts/           fonte Archivo
+imagens/         foto e telas dos projetos
 ```
 
 ## Autor
