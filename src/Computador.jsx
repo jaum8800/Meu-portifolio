@@ -292,7 +292,7 @@ export default function Computador() {
       }
       const cima = pc.quaternion.vmult(new CANNON.Vec3(0, 1, 0)).y;
       const frente = pc.quaternion.vmult(new CANNON.Vec3(0, 0, 1)).z;
-      const torto = cima < 0.9 || frente < 0.6;
+      const torto = cima < 0.985 || frente < 0.6;
       deitado = presa !== pc && torto && pc.velocity.length() < 0.6 ? deitado + passo : 0;
       if (deitado < 0.9) return;
       deitado = 0;
@@ -300,6 +300,15 @@ export default function Computador() {
       comoCaiu.copy(pc.quaternion);
       pc.wakeUp();
       pc.velocity.set(0, 5.6, 0);
+      // Tira as teclas de baixo, senão ele cai torto de novo.
+      for (const { userData } of pecas) {
+        const { corpo } = userData;
+        const lado = corpo.position.x - pc.position.x;
+        if (corpo === pc || Math.abs(lado) > 1.6) continue;
+        const livre = pc.position.x > meiaL * 0.4 ? -1 : pc.position.x < -meiaL * 0.4 ? 1 : Math.sign(lado) || 1;
+        corpo.wakeUp();
+        corpo.velocity.set(livre * 6, 2, 0);
+      }
     }
 
     let anterior = performance.now();
